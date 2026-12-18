@@ -2,15 +2,21 @@ package com.example.mobil
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.mobil.ui.permissions.GalleryPermissionHelper
+import com.example.mobil.ui.search.SearchScreen
+import com.example.mobil.ui.search.SearchViewModel
 import com.example.mobil.ui.theme.MobilTheme
 
 class MainActivity : ComponentActivity() {
@@ -19,29 +25,50 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             MobilTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                val viewModel: SearchViewModel = viewModel(factory = SearchViewModel.Factory)
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                val context = LocalContext.current
+                val lifecycleOwner = LocalLifecycleOwner.current
+
+                val permissionLauncher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.RequestMultiplePermissions()
+                ) {
+                    val updatedState = GalleryPermissionHelper.checkAccessState(context)
+                    viewModel.onPermissionStateChanged(updatedState, context.applicationContext)
                 }
+
+                DisposableEffect(lifecycleOwner) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_RESUME) {
+                            val accessState = GalleryPermissionHelper.checkAccessState(context)
+                            viewModel.onPermissionStateChanged(
+                                accessState = accessState,
+                                appContext = context.applicationContext
+                            )
+                        }
+                    }
+                    lifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose {
+                        lifecycleOwner.lifecycle.removeObserver(observer)
+                    }
+                }
+
+                SearchScreen(
+                    uiState = uiState,
+                    onRequestPermissions = {
+                        permissionLauncher.launch(GalleryPermissionHelper.requiredPermissions())
+                    },
+                    onQueryChange = viewModel::onQueryChanged,
+                    onClearQuery = viewModel::onClearQuery,
+                    onSuggestionClick = viewModel::onSuggestionSelected,
+                    onThresholdChange = viewModel::onThresholdChanged,
+                    onToggleFilters = viewModel::onToggleFilterControls,
+                    onSyncIndexClick = viewModel::triggerIncrementalSync,
+                    onFullReindexClick = viewModel::triggerFullReindex,
+                    onPhotoClick = viewModel::onPhotoClicked,
+                    onDismissPhotoDetail = viewModel::onDismissPhotoDetail
+                )
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    MobilTheme {
-        Greeting("Android")
     }
 }
