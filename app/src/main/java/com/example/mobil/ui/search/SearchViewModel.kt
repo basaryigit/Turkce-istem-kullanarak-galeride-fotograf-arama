@@ -39,12 +39,13 @@ data class SearchUiState(
 ) {
     companion object {
         val DEFAULT_TURKISH_PROMPTS = listOf(
-            "deniz ve mavi gökyüzü",
-            "yeşil doğa ve ağaçlar",
-            "gün batımı turuncu ufuk",
-            "beyaz belge veya yazı",
-            "karanlık gece fotoğrafı",
-            "insan portre özçekim"
+            "çimende koşan köpek",
+            "bisiklet süren kişi",
+            "denizde dalgalarda sörf",
+            "karda oynayan iki köpek",
+            "futbol topuna vuran oyuncu",
+            "parkta salıncakta çocuk",
+            "sahilde deniz ve gün batımı"
         )
     }
 }

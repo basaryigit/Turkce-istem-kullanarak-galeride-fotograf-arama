@@ -24,7 +24,8 @@ enum class ModelMode(
     ONNX_CUSTOM_TURKISH(
         badgeTitle = "Eğitilmiş Türkçe ONNX Modeli Aktif",
         description = "Cihaz içi görüntü ve Türkçe metin ONNX kodlayıcıları (assets/models) kullanılıyor.",
-        versionTag = "onnx-tr-v1"
+        // Model dosyaları (image/text encoder) her değiştiğinde bu etiketi artırın: eski indeks otomatik yeniden üretilir.
+        versionTag = "onnx-tr-v3"
     ),
     FALLBACK_VISUAL_PROTOTYPE(
         badgeTitle = "Prototip Vektör Motoru (ONNX Bekleniyor)",

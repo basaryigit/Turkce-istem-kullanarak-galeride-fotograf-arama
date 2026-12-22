@@ -6,6 +6,7 @@ import ai.onnxruntime.OrtSession
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.util.Log
 import com.example.mobil.domain.model.ModelMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -50,9 +51,13 @@ object SemanticEmbeddingEngineFactory {
             VOCAB_FILE in availableFiles
 
         if (hasAllOnnxAssets) {
-            runCatching {
+            try {
                 return OnnxTurkishDualEncoderEngine.fromAssets(context)
+            } catch (t: Throwable) {
+                Log.e("SemanticEngine", "ONNX modelleri yüklenemedi, prototip motora dönülüyor", t)
             }
+        } else {
+            Log.w("SemanticEngine", "assets/models altında eksik dosya var: $availableFiles")
         }
         return PrototypeVisualSemanticEngine()
     }
@@ -272,16 +277,28 @@ class OnnxTurkishDualEncoderEngine private constructor(
             )
         }
 
+        /**
+         * Model dosyasını yalnızca yoksa ya da boyutu asset ile farklıysa kopyalar.
+         * Kopya önce geçici dosyaya yazılır, bitince yeniden adlandırılır; yarım kalan
+         * bir kopya bir sonraki açılışta bozuk model olarak kullanılmaz.
+         */
         private fun copyAssetIfNeeded(
             context: Context,
             assetPath: String,
             targetFile: File
         ): File {
-            context.assets.open(assetPath).use { input ->
-                targetFile.outputStream().use { output ->
-                    input.copyTo(output)
-                }
+            val assetSize = runCatching {
+                context.assets.openFd(assetPath).use { it.length }
+            }.getOrDefault(-1L)
+            if (targetFile.exists() && assetSize > 0 && targetFile.length() == assetSize) {
+                return targetFile
             }
+            val tmp = File(targetFile.parentFile, targetFile.name + ".tmp")
+            context.assets.open(assetPath).use { input ->
+                tmp.outputStream().use { output -> input.copyTo(output) }
+            }
+            if (targetFile.exists()) targetFile.delete()
+            check(tmp.renameTo(targetFile)) { "Model dosyası yerine taşınamadı: ${targetFile.name}" }
             return targetFile
         }
     }

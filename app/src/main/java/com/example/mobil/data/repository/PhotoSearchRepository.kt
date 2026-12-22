@@ -223,7 +223,7 @@ class PhotoSearchRepository(
         val queryVector = embeddingEngine.encodeTurkishText(trimmed)
         val expectedDim = queryVector.size
 
-        cachedVectors
+        val ranked = cachedVectors
             .asSequence()
             .filter { it.vector.size == expectedDim }
             .map { item ->
@@ -234,10 +234,17 @@ class PhotoSearchRepository(
                     indexedAtMillis = item.indexedAtMillis
                 )
             }
-            .filter { it.similarityScore >= minSimilarity }
             .sortedByDescending { it.similarityScore }
-            .take(maxResults)
             .toList()
+
+        // Eşiği geçen sonuçlar gösterilir; hiçbiri geçmezse bile en iyi tahminler boş ekran yerine listelenir.
+        val aboveThreshold = ranked.filter { it.similarityScore >= minSimilarity }
+        val finalList = if (aboveThreshold.size >= MIN_RESULTS_ALWAYS_SHOWN) {
+            aboveThreshold
+        } else {
+            ranked.take(MIN_RESULTS_ALWAYS_SHOWN)
+        }
+        finalList.take(maxResults)
     }
 
     suspend fun clearIndex() = withContext(Dispatchers.IO) {
@@ -280,5 +287,6 @@ class PhotoSearchRepository(
 
     companion object {
         private const val BATCH_UPSERT_SIZE = 16
+        private const val MIN_RESULTS_ALWAYS_SHOWN = 12
     }
 }
