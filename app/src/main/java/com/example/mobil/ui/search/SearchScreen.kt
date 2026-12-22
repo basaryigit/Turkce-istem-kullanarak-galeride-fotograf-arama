@@ -55,6 +55,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -229,6 +230,27 @@ fun SearchScreen(
                     searchDurationMicros = uiState.lastSearchDurationMicros,
                     modifier = Modifier.padding(vertical = 8.dp)
                 )
+
+                val noExactMatch = uiState.query.isNotBlank() &&
+                    uiState.results.isNotEmpty() &&
+                    uiState.results.none { it.similarityScore >= uiState.minSimilarityThreshold }
+                val hasWeakResults = uiState.query.isNotBlank() &&
+                    uiState.results.any { !it.isStrongMatch }
+                if (noExactMatch) {
+                    Text(
+                        text = "Tam eşleşme bulunamadı, en yakın sonuçlar gösteriliyor.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                } else if (hasWeakResults) {
+                    Text(
+                        text = "Soluk gösterilen fotoğraflar daha zayıf eşleşmelerdir.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                }
 
                 if (uiState.results.isEmpty()) {
                     EmptyResultsPlaceholder(
@@ -541,6 +563,7 @@ private fun PhotoResultGridCell(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(1f)
+            .alpha(if (showSimilarityScore && !item.isStrongMatch) 0.4f else 1f)
             .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .clickable(onClick = onClick)

@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
 
 data class SearchUiState(
     val query: String = "",
-    val minSimilarityThreshold: Float = 0.15f,
+    val minSimilarityThreshold: Float = 0.25f,
     val isSearching: Boolean = false,
     val lastSearchDurationMicros: Long? = null,
     val results: List<PhotoSearchResult> = emptyList(),
@@ -59,7 +59,7 @@ class SearchViewModel(
     val uiState: StateFlow<SearchUiState> = _uiState.asStateFlow()
 
     private val queryFlow = MutableStateFlow("")
-    private val thresholdFlow = MutableStateFlow(0.15f)
+    private val thresholdFlow = MutableStateFlow(0.25f)
     private var syncJob: Job? = null
 
     init {

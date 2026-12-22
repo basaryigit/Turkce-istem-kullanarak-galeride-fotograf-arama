@@ -13,7 +13,9 @@ data class GalleryPhoto(
 data class PhotoSearchResult(
     val photo: GalleryPhoto,
     val similarityScore: Float,
-    val indexedAtMillis: Long
+    val indexedAtMillis: Long,
+    /** false ise sonuç eşiğin altında ve en iyi sonuçtan uzaktır; arayüzde soluk gösterilir. */
+    val isStrongMatch: Boolean = true
 )
 
 enum class ModelMode(

@@ -244,7 +244,14 @@ class PhotoSearchRepository(
         } else {
             ranked.take(MIN_RESULTS_ALWAYS_SHOWN)
         }
-        finalList.take(maxResults)
+        // Eşiği geçenler ve en yüksek puana çok yakın (olası) olanlar normal, diğerleri soluk gösterilir.
+        val topScore = ranked.firstOrNull()?.similarityScore ?: return@withContext emptyList()
+        finalList.take(maxResults).map {
+            it.copy(
+                isStrongMatch = it.similarityScore >= minSimilarity ||
+                    it.similarityScore >= topScore - NEAR_TOP_MARGIN
+            )
+        }
     }
 
     suspend fun clearIndex() = withContext(Dispatchers.IO) {
@@ -288,5 +295,6 @@ class PhotoSearchRepository(
     companion object {
         private const val BATCH_UPSERT_SIZE = 16
         private const val MIN_RESULTS_ALWAYS_SHOWN = 12
+        private const val NEAR_TOP_MARGIN = 0.03f
     }
 }
